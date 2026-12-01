@@ -1,0 +1,90 @@
+{
+  "dataset_name": "Iranian_Telecom_Churn_Viettel_Profile",
+  "version": "1.0.0",
+  "target_column": "Churn",
+  "num_features": 13,
+  "features": {
+    "Call Failure": {
+      "type": "integer",
+      "min": 0,
+      "max": 100,
+      "description": "Số cuộc gọi không thành công do lỗi mạng hoặc kết nối"
+    },
+    "Complains": {
+      "type": "integer",
+      "min": 0,
+      "max": 1,
+      "description": "Thuê bao có khiếu nại chất lượng dịch vụ hay không (0: Không, 1: Có)"
+    },
+    "Subscription Length": {
+      "type": "integer",
+      "min": 1,
+      "max": 100,
+      "description": "Thời gian gắn bó với mạng viễn thông (tháng)"
+    },
+    "Charge Amount": {
+      "type": "integer",
+      "min": 0,
+      "max": 50,
+      "description": "Hạng mức cước thanh toán phát sinh"
+    },
+    "Seconds of Use": {
+      "type": "float",
+      "min": 0.0,
+      "max": 100000.0,
+      "description": "Tổng thời lượng thoại sử dụng trong chu kỳ theo dõi (giây)"
+    },
+    "Frequency of use": {
+      "type": "integer",
+      "min": 0,
+      "max": 1000,
+      "description": "Tổng số phiên kết nối cuộc gọi thực hiện"
+    },
+    "Frequency of SMS": {
+      "type": "integer",
+      "min": 0,
+      "max": 1000,
+      "description": "Tổng số lượng tin nhắn SMS gửi đi"
+    },
+    "Distinct Called Numbers": {
+      "type": "integer",
+      "min": 0,
+      "max": 500,
+      "description": "Số lượng số điện thoại liên lạc riêng biệt"
+    },
+    "Age Group": {
+      "type": "integer",
+      "min": 1,
+      "max": 5,
+      "description": "Nhóm tuổi khách hàng (1: <20, 2: 20-29, 3: 30-39, 4: 40-49, 5: >=50)"
+    },
+    "Tariff Plan": {
+      "type": "integer",
+      "min": 1,
+      "max": 2,
+      "description": "Gói cước viễn thông (1: Trả trước / Pay-as-you-go, 2: Trả sau / Contract)"
+    },
+    "Status": {
+      "type": "integer",
+      "min": 1,
+      "max": 2,
+      "description": "Trạng thái SIM (1: Đang hoạt động tích cực, 2: Ít tương tác/Nguy cơ)"
+    },
+    "Age": {
+      "type": "integer",
+      "min": 10,
+      "max": 100,
+      "description": "Độ tuổi của chủ thuê bao"
+    },
+    "Customer Value": {
+      "type": "float",
+      "min": 0.0,
+      "max": 10000.0,
+      "description": "Điểm định lượng giá trị đóng góp kinh tế của khách hàng (CLV)"
+    }
+  },
+  "constraints": {
+    "allow_nulls": false,
+    "target_values": [0, 1]
+  }
+}

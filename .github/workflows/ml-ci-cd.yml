@@ -1,0 +1,279 @@
+# Viettel MLOps & AI Engineer - GitHub Actions CI/CD Pipeline
+# Chu trình Tích hợp và Chuyển giao Liên tục cho Mô hình Churn Viễn thông
+
+name: Viettel Churn MLOps CI/CD Pipeline
+
+'on':
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['main', 'master']
+  workflow_dispatch:
+    inputs:
+      min_f1:
+        description: 'Ngưỡng F1-Score tối thiểu cho Cổng kiểm chuẩn (0.80 chuẩn; 0.95 để thử từ chối)'
+        required: true
+        default: '0.80'
+        type: string
+      min_accuracy:
+        description: 'Ngưỡng Accuracy tối thiểu cho Cổng kiểm chuẩn (0.90 chuẩn)'
+        required: true
+        default: '0.90'
+        type: string
+      deploy_sandbox:
+        description: 'Kích hoạt triển khai Sandbox và kiểm thử Smoke Test HTTP'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # =========================================================================
+  # 1. CI Stage: Kiểm tra chất lượng và tính toàn vẹn của dữ liệu viễn thông
+  # =========================================================================
+  data_validation:
+    name: 1. Data Validation & Schema Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Lấy mã nguồn từ Repository
+        uses: actions/checkout@v4
+
+      - name: Thiết lập môi trường Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Cài đặt thư viện phụ thuộc
+        run: pip install -r requirements.txt
+
+      - name: Thực thi kiểm tra dữ liệu theo Schema
+        run: python pipeline.py validate-data
+
+      - name: Lưu trữ báo cáo kiểm tra dữ liệu làm Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: data-validation-report
+          path: reports/data_validation.json
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  # =========================================================================
+  # 2. CI Stage: Bộ kiểm thử tự động (Unit & Integration Tests)
+  # =========================================================================
+  unit_tests:
+    name: 2. Automated Unit & Integration Tests
+    needs: data_validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Lấy mã nguồn từ Repository
+        uses: actions/checkout@v4
+
+      - name: Thiết lập môi trường Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Cài đặt thư viện phụ thuộc
+        run: pip install -r requirements.txt
+
+      - name: Thực thi 14 ca kiểm thử tự động với Pytest
+        run: python -m pytest tests/ -v --junitxml=reports/junit.xml
+
+      - name: Lưu trữ báo cáo kiểm thử Pytest XML
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: reports/junit.xml
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: true
+
+  # =========================================================================
+  # 3. CI/CT Stage: Huấn luyện mô hình ứng viên & Ghi nhận siêu dữ liệu
+  # =========================================================================
+  train_model:
+    name: 3. Model Training & Provenance Tracking
+    needs: [data_validation, unit_tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Lấy mã nguồn từ Repository
+        uses: actions/checkout@v4
+
+      - name: Thiết lập môi trường Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Tải báo cáo Data Validation từ Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: data-validation-report
+          path: reports
+
+      - name: Cài đặt thư viện phụ thuộc
+        run: pip install -r requirements.txt
+
+      - name: Huấn luyện Candidate Model & Baseline Model
+        run: python pipeline.py train
+
+      - name: Lưu trữ tạo phẩm mô hình đã huấn luyện
+        uses: actions/upload-artifact@v4
+        with:
+          name: trained-model
+          path: |
+            build/model.joblib
+            build/baseline_model.joblib
+            build/run.json
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  # =========================================================================
+  # 4. CI/CD Stage: Cổng kiểm chuẩn chất lượng (Quality Gate)
+  # =========================================================================
+  quality_gate:
+    name: 4. Automated Quality Gate Evaluation
+    needs: train_model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Lấy mã nguồn từ Repository
+        uses: actions/checkout@v4
+
+      - name: Thiết lập môi trường Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Tải tạo phẩm mô hình từ Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: trained-model
+          path: build
+
+      - name: Cài đặt thư viện phụ thuộc
+        run: pip install -r requirements.txt
+
+      - name: Thẩm định đối đầu trên tập kiểm thử độc lập
+        env:
+          MIN_F1: ${{ inputs.min_f1 || '0.80' }}
+          MIN_ACCURACY: ${{ inputs.min_accuracy || '0.90' }}
+        run: python pipeline.py evaluate --min-f1 "$MIN_F1" --min-accuracy "$MIN_ACCURACY"
+
+      - name: Lưu trữ báo cáo thẩm định Cổng kiểm chuẩn
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evaluation-report
+          path: reports/evaluation.json
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: true
+
+  # =========================================================================
+  # 5. CD Stage: Đóng gói phát hành (Model Release Packaging & Checksum)
+  # =========================================================================
+  package_model:
+    name: 5. Model Packaging & Checksum Manifest
+    needs: [train_model, quality_gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Lấy mã nguồn từ Repository
+        uses: actions/checkout@v4
+
+      - name: Thiết lập môi trường Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Tải tạo phẩm mô hình từ Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: trained-model
+          path: build
+
+      - name: Tải báo cáo thẩm định từ Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: evaluation-report
+          path: reports
+
+      - name: Cài đặt thư viện phụ thuộc
+        run: pip install -r requirements.txt
+
+      - name: Đóng gói Release và ký số SHA-256 Manifest
+        run: python pipeline.py package
+
+      - name: Lưu trữ gói Release làm Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-release
+          path: |
+            release/model_release.zip
+            release/manifest.json
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  # =========================================================================
+  # 6. CD Stage: Triển khai Sandbox tạm thời & Thực thi HTTP Smoke Test
+  # =========================================================================
+  deploy_sandbox:
+    name: 6. Sandbox Deployment & HTTP Smoke Verification
+    needs: package_model
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_sandbox ||
+          (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event_name == 'push') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Lấy mã nguồn từ Repository
+        uses: actions/checkout@v4
+
+      - name: Thiết lập môi trường Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Tải gói Release từ Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: model-release
+          path: release
+
+      - name: Cài đặt thư viện phụ thuộc
+        run: pip install -r requirements.txt
+
+      - name: Triển khai REST API trong Sandbox và thực hiện Smoke Test
+        run: bash deploy.sh
+
+      - name: Lưu trữ bằng chứng nghiệm thu triển khai (Deployment Evidence)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deployment-evidence
+          path: |
+            deployment/receipt.json
+            reports/smoke.json
+            reports/server.log
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: true

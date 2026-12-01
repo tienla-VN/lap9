@@ -1,0 +1,16 @@
+{
+  "case_id": "SIM-02-AT-RISK",
+  "Call Failure": 12,
+  "Complains": 1,
+  "Subscription Length": 6,
+  "Charge Amount": 0,
+  "Seconds of Use": 180.0,
+  "Frequency of use": 4,
+  "Frequency of SMS": 2,
+  "Distinct Called Numbers": 3,
+  "Age Group": 2,
+  "Tariff Plan": 1,
+  "Status": 2,
+  "Age": 24,
+  "Customer Value": 45.0
+}

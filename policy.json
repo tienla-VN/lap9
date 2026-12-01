@@ -1,0 +1,23 @@
+{
+  "gate_name": "Viettel_Telecom_Churn_Quality_Gate",
+  "version": "1.0",
+  "criteria": {
+    "min_accuracy": 0.90,
+    "min_f1_score": 0.80,
+    "min_precision": 0.75,
+    "min_recall": 0.70,
+    "require_outperform_baseline": true
+  },
+  "baseline_model": {
+    "algorithm": "LogisticRegression",
+    "description": "Mô hình quy chiếu tối thiểu (Linear Baseline Model) dùng để đối đầu"
+  },
+  "candidate_model": {
+    "algorithm": "GradientBoostingClassifier",
+    "description": "Mô hình ứng viên đề xuất triển khai sản xuất"
+  },
+  "serving_sla": {
+    "max_inference_latency_ms": 100.0,
+    "min_success_rate": 1.0
+  }
+}

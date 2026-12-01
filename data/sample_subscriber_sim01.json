@@ -1,0 +1,16 @@
+{
+  "case_id": "SIM-01-LOYAL",
+  "Call Failure": 0,
+  "Complains": 0,
+  "Subscription Length": 38,
+  "Charge Amount": 8,
+  "Seconds of Use": 4370.0,
+  "Frequency of use": 70,
+  "Frequency of SMS": 65,
+  "Distinct Called Numbers": 22,
+  "Age Group": 3,
+  "Tariff Plan": 1,
+  "Status": 1,
+  "Age": 30,
+  "Customer Value": 650.0
+}
